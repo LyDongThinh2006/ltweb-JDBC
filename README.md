@@ -15,7 +15,7 @@ Mở `http://127.0.0.1:8080/` và chọn **Execute** để chạy câu `SELECT *
 | PostgreSQL từ máy local | `127.0.0.1` | `5434` | `jdbc_user` | `jdbc-local` | `murach` |
 | PostgreSQL từ Tomcat trong Compose | `db` | `5432` | `jdbc_user` | `jdbc-local` | `murach` |
 
-Có thể đặt `APP_PORT`, `DB_PORT`, `DB_NAME`, `DB_USER` và `DB_PASSWORD` trong file `.env` ở thư mục dự án. PostgreSQL nạp `sql/murach.sql` khi tạo volume `pgdata` lần đầu. Nếu volume đã có dữ liệu, hãy cập nhật tài khoản trực tiếp trong PostgreSQL khi đổi thông tin đăng nhập.
+Có thể đặt `APP_PORT`, `DB_PORT`, `POSTGRES_DB`, `POSTGRES_USER` và `POSTGRES_PASSWORD` trong file `.env` ở thư mục dự án. Trong Compose, `DB_PORT` là cổng PostgreSQL trên máy local. PostgreSQL nạp `sql/murach.sql` khi tạo volume `pgdata` lần đầu. Nếu volume đã có dữ liệu, hãy cập nhật tài khoản trực tiếp trong PostgreSQL khi đổi thông tin đăng nhập.
 
 ## Chạy Tomcat ngoài Docker
 
@@ -25,11 +25,17 @@ Tomcat mặc định dùng database `murach` tại `127.0.0.1:5434` với `jdbc_
 
 ## Deploy lên Render
 
-1. Push thư mục dự án lên repo GitHub đã kết nối với Render.
-2. Trong Render, chọn **New → Blueprint** và chọn repo chứa `render.yaml`.
-3. Điền `GATEWAY_PASSWORD` bằng mật khẩu riêng cho web, sau đó tạo Blueprint. Tên đăng nhập là `gateway`.
-4. Khi deploy xong, mở URL `.onrender.com`, đăng nhập và chọn **Execute**.
+Tạo **Web Service** với runtime **Docker**, trỏ tới repo chứa `Dockerfile` và nhập các biến môi trường sau. Lấy host và thông tin đăng nhập từ PostgreSQL của bạn.
 
-Blueprint tạo Docker Web Service và Render Postgres cùng vùng Singapore, dùng thông tin kết nối nội bộ và cổng PostgreSQL `5432`. Tomcat lắng nghe trên `0.0.0.0` theo `PORT` của Render. Docker áp dụng cấu hình đăng nhập riêng cho bản Render và nạp dữ liệu mẫu khi database chưa có bảng `users`.
+```dotenv
+DB_HOST=YOUR_INTERNAL_HOST
+DB_PORT=5432
+POSTGRES_DB=sql_connection
+POSTGRES_USER=university-user
+POSTGRES_PASSWORD=YOUR_DATABASE_PASSWORD
+PORT=8080
+```
 
-Blueprint dùng gói miễn phí. [Render Postgres Free hết hạn sau 30 ngày](https://render.com/docs/free#free-postgres).
+Có thể đặt `DB_SSLMODE=require` nếu cần bắt buộc TLS. Khi bỏ biến này, chế độ mặc định là `prefer`. Ứng dụng nạp dữ liệu mẫu nếu database chưa có bảng `users`.
+
+Trang web mở trực tiếp và thực thi SQL với quyền của `POSTGRES_USER`. Nếu URL công khai, bất kỳ ai có URL cũng có thể chạy SQL. Chỉ dùng database thực hành riêng cho bài này.

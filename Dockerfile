@@ -16,8 +16,8 @@ RUN apt-get update \
 COPY --from=build /app/target/JDBC/ "$CATALINA_HOME/webapps/ROOT/"
 RUN mv "$CATALINA_HOME"/webapps/ROOT/WEB-INF/lib/postgresql-*.jar "$CATALINA_HOME/lib/"
 
-COPY docker/start.sh docker/init-render.sql docker/render-web.xml docker/tomcat-users.xml sql/murach.sql /opt/jdbc/
+COPY docker/start.sh docker/init-db.sql sql/murach.sql /opt/jdbc/
 
-ENV PORT=10000
-EXPOSE 10000
+ENV PORT=8080
+EXPOSE 8080
 CMD ["sh", "/opt/jdbc/start.sh"]

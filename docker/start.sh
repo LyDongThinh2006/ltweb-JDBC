@@ -1,16 +1,14 @@
 #!/bin/sh
 set -eu
 
-: "${DB_USER:?}" "${DB_PASSWORD:?}"
+: "${DB_HOST:?}" "${POSTGRES_DB:?}" "${POSTGRES_USER:?}" "${POSTGRES_PASSWORD:?}"
+db_port=${DB_PORT:-5432}
+ssl_mode=${DB_SSLMODE:-prefer}
 
-if [ -n "${DATABASE_URL:-}" ]; then
-    : "${GATEWAY_USER:?}" "${GATEWAY_PASSWORD:?}"
-    export DB_URL="jdbc:postgresql://${DATABASE_URL##*@}"
-    PGCONNECT_TIMEOUT=10 psql -X --set=ON_ERROR_STOP=1 \
-        --dbname="$DATABASE_URL" --file=/opt/jdbc/init-render.sql
-    cp /opt/jdbc/render-web.xml "$CATALINA_HOME/webapps/ROOT/WEB-INF/web.xml"
-    cp /opt/jdbc/tomcat-users.xml "$CATALINA_HOME/conf/tomcat-users.xml"
-fi
+PGHOST="$DB_HOST" PGPORT="$db_port" PGDATABASE="$POSTGRES_DB" \
+    PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD" PGSSLMODE="$ssl_mode" \
+    PGCONNECT_TIMEOUT=10 psql -X --set=ON_ERROR_STOP=1 --file=/opt/jdbc/init-db.sql
 
-: "${DB_URL:?}"
+export DB_URL="jdbc:postgresql://${DB_HOST}:${db_port}/${POSTGRES_DB}?sslmode=${ssl_mode}"
+export DB_USER="$POSTGRES_USER" DB_PASSWORD="$POSTGRES_PASSWORD"
 exec catalina.sh run
