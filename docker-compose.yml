@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-murach}
+      POSTGRES_USER: ${DB_USER:-jdbc_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-jdbc-local}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/murach.sql:/docker-entrypoint-initdb.d/01-murach.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:10000"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-murach}
+      DB_USER: ${DB_USER:-jdbc_user}
+      DB_PASSWORD: ${DB_PASSWORD:-jdbc-local}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
